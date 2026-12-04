@@ -178,7 +178,7 @@ function MeasurementMenu({ value, onChange }) {
   }
 
   return (
-    <section className="card period-card measurement-card" aria-labelledby="measurement-title">
+    <section className="card period-card" aria-labelledby="measurement-title">
       <div className="measurement-heading">
         <h2 id="measurement-title">測定回数</h2>
         <div className="number-field">

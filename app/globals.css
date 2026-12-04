@@ -404,12 +404,8 @@ tbody tr:last-child > * { border: 0; }
 }
 .dialog-body { padding: 15px 20px 16px; }
 .dialog-body .number-field input { min-height: 46px; font-size: 1.22rem; }
-.measurement-card { container-type: inline-size; }
-.check-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
-
-@container (min-width: 344px) {
-  .check-presets { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-}
+.check-presets { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 7px; }
+.check-presets button { padding-inline: 2px; }
 .pack-fields { display: grid; gap: 10px; }
 .pack-fields .setting-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(105px, .8fr); align-items: center; gap: 3px 8px; }
 .pack-fields .field-error { grid-column: 1 / -1; }
