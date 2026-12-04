@@ -5,13 +5,15 @@ import {
   DEFAULT_SETTINGS,
   DOSE_FIELDS,
   EMPTY_DOSES,
+  WEEK_DAYS,
   WEEK_OPTIONS,
-  calculateWeeks,
+  calculatePeriods,
   formatCount,
   formatUnits,
   getDoseError,
   getSettingError,
   normalizeNumber,
+  stripDoseLeadingZeros,
 } from '../lib/calculation.mjs';
 
 const MEALS = [
@@ -27,6 +29,12 @@ const PACK_FIELDS = [
 ];
 
 const CHECK_PRESETS = ['0', '20', '30', '40', '60', '120'];
+const DAY_PRESETS_BY_WEEK = { 4: 30, 8: 60, 12: 90 };
+const PERIOD_OPTIONS = WEEK_OPTIONS.flatMap((week) => {
+  const weekOption = { days: week * 7, label: `${week} 週` };
+  const days = DAY_PRESETS_BY_WEEK[week];
+  return days ? [weekOption, { days, label: `${days} 日` }] : [weekOption];
+});
 
 function settingsKey() {
   const path = window.location.pathname.replace(/\/(?:index\.html)?$/, '');
@@ -54,8 +62,11 @@ function DoseField({ field, label, unit, value, onChange, onNext, inputRefs, hid
           value={value}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          onChange={(event) => onChange(field, event.target.value)}
-          onBlur={(event) => onChange(field, normalizeNumber(event.target.value))}
+          onChange={(event) => {
+            const { value } = event.target;
+            onChange(field, event.nativeEvent.isComposing ? value : stripDoseLeadingZeros(value));
+          }}
+          onBlur={(event) => onChange(field, stripDoseLeadingZeros(normalizeNumber(event.target.value)))}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -81,14 +92,14 @@ function SettingsDialog({ dialogRef, settings, onSave }) {
   function save(event) {
     event.preventDefault();
     setAttempted(true);
-    const firstInvalid = Object.keys(DEFAULT_SETTINGS).find((field) => getSettingError(field, draft[field]));
+    const firstInvalid = PACK_FIELDS.find(([field]) => getSettingError(field, draft[field]))?.[0];
     if (firstInvalid) {
       event.currentTarget.elements.namedItem(firstInvalid)?.focus();
       return;
     }
 
-    const next = Object.fromEntries(Object.entries(draft).map(([field, value]) =>
-      [field, BigInt(normalizeNumber(value)).toString()],
+    const next = Object.fromEntries(PACK_FIELDS.map(([field]) =>
+      [field, BigInt(normalizeNumber(draft[field])).toString()],
     ));
     onSave(next);
     dialogRef.current.close();
@@ -126,20 +137,13 @@ function SettingsDialog({ dialogRef, settings, onSave }) {
         <div className="dialog-heading">
           <div>
             <h2 id="settings-title">物品設定</h2>
-            <p>月あたりの測定回数と、物品1箱の入数を設定します。</p>
+            <p>物品1箱の入数を設定します。</p>
           </div>
           <button type="button" className="dialog-close" aria-label="設定を閉じる" onClick={() => dialogRef.current.close()}>
             ×
           </button>
         </div>
         <div className="dialog-body">
-          {settingInput('monthlyChecks', '血糖測定回数', '回／月')}
-          <div className="check-presets" role="group" aria-label="測定回数の候補">
-            {CHECK_PRESETS.map((count) => (
-              <button key={count} type="button" aria-pressed={draft.monthlyChecks === count}
-                onClick={() => change('monthlyChecks', count)}>{count}</button>
-            ))}
-          </div>
           <div className="pack-fields">
             {PACK_FIELDS.map(([field, label, unit]) => settingInput(field, label, unit))}
           </div>
@@ -156,6 +160,46 @@ function SettingsDialog({ dialogRef, settings, onSave }) {
   );
 }
 
+function MeasurementMenu({ value, onChange }) {
+  const [draft, setDraft] = useState(null);
+  const error = draft !== null && getSettingError('monthlyChecks', draft);
+
+  function choose(count) {
+    setDraft(null);
+    onChange(count);
+  }
+
+  return (
+    <section className="card period-card" aria-labelledby="measurement-title">
+      <div className="measurement-heading">
+        <h2 id="measurement-title">測定回数</h2>
+        <div className="number-field">
+          <input type="text" inputMode="numeric" autoComplete="off" maxLength={24}
+            aria-label="血糖測定回数（回／月）" aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'measurement-error' : undefined}
+            value={draft ?? value}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={(event) => {
+              if (event.relatedTarget?.closest?.('.check-presets')) return;
+              if (draft !== null && !error) choose(BigInt(normalizeNumber(draft)).toString());
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing && !error) event.currentTarget.blur();
+            }} />
+          <span aria-hidden="true">回／月</span>
+        </div>
+      </div>
+      {error && <p id="measurement-error" className="field-error">{error} 集計には {value} 回／月を使用中です。</p>}
+      <div className="check-presets" role="group" aria-label="月あたりの測定回数の候補">
+        {CHECK_PRESETS.map((count) => (
+          <button key={count} type="button" aria-pressed={value === count}
+            onClick={() => choose(count)}>{count}</button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function ResultTile({ label, value, unit, detail }) {
   return (
     <div className="result-tile">
@@ -166,12 +210,13 @@ function ResultTile({ label, value, unit, detail }) {
   );
 }
 
-function Results({ row, rows, weeks, settings, xr }) {
+function Results({ row, rows, days, settings, xr }) {
+  const weeks = WEEK_DAYS.includes(days) ? days / 7 : null;
   return (
     <section className="card results-card" aria-labelledby="results">
       <div className="results-heading">
         <h2 id="results">交付数の目安</h2>
-        <span>{weeks} 週間分</span>
+        <span>{weeks ? `${weeks} 週間分` : `${days} 日分`}</span>
       </div>
       {row ? (
         <div className="results-body">
@@ -217,8 +262,8 @@ function Results({ row, rows, weeks, settings, xr }) {
                 </thead>
                 <tbody>
                   {rows.map((item) => (
-                    <tr key={item.weeks} className={item.weeks === weeks ? 'selected-week' : undefined}>
-                      <th scope="row">{item.weeks}週</th>
+                    <tr key={item.days} className={item.days === days ? 'selected-week' : undefined}>
+                      <th scope="row">{item.days / 7}週</th>
                       <td>{formatCount(item.bolusPens)}</td>
                       <td>{formatCount(item.basalPens)}</td>
                       <td>{formatCount(item.weeklyPens)}</td>
@@ -240,7 +285,7 @@ function Results({ row, rows, weeks, settings, xr }) {
 export default function HomePage() {
   const [doses, setDoses] = useState(EMPTY_DOSES);
   const [xr, setXr] = useState(false);
-  const [weeks, setWeeks] = useState(4);
+  const [days, setDays] = useState(28);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [dialogVersion, setDialogVersion] = useState(0);
   const [status, setStatus] = useState('');
@@ -294,20 +339,21 @@ export default function HomePage() {
     setDoses(EMPTY_DOSES);
     setXr(false);
     setStatus('処方単位をクリアしました。');
+    window.scrollTo(0, 0);
   }
 
-  function saveSettings(next) {
+  function saveSettings(changes, message = '') {
+    const next = { ...settings, ...changes };
     setSettings(next);
     try {
       localStorage.setItem(settingsKey(), JSON.stringify(next));
-      setStatus('物品設定を保存しました。');
+      setStatus(message);
     } catch {
-      setStatus('物品設定を反映しました。このブラウザには保存できませんでした。');
+      setStatus('変更を反映しました。このブラウザには保存できませんでした。');
     }
   }
 
-  const rows = calculateWeeks(doses, xr, settings);
-  const row = rows?.[weeks - 1];
+  const [row, ...rows] = calculatePeriods(doses, xr, settings, [days, ...WEEK_DAYS]) ?? [];
   const doseField = (field, label, unit, hideLabel) => (
     <DoseField key={field} field={field} label={label} unit={unit} hideLabel={hideLabel}
       value={doses[field]} onChange={updateDose} onNext={nextDose} inputRefs={inputRefs} />
@@ -374,23 +420,31 @@ export default function HomePage() {
             <section className="card period-card" aria-labelledby="period-title">
               <div className="period-heading">
                 <h2 id="period-title">交付期間</h2>
-                <span className="days">{weeks * 7} 日間</span>
+                <span className="days" aria-live="polite">{days} 日間</span>
               </div>
               <div className="period-choices" role="group" aria-labelledby="period-title">
-                {WEEK_OPTIONS.map((value) => (
-                  <button key={value} type="button" aria-pressed={weeks === value}
-                    onClick={() => setWeeks(value)}>{value} 週</button>
+                {PERIOD_OPTIONS.map((option) => (
+                  <button key={option.days} type="button" aria-pressed={days === option.days}
+                    onClick={() => setDays(option.days)}>{option.label}</button>
                 ))}
+                <div className="period-adjust" role="group" aria-label="交付日数の調整">
+                  <button type="button" aria-label="交付日数を1日減らす" disabled={days <= 1}
+                    onClick={() => setDays((current) => Math.max(1, current - 1))}>−1</button>
+                  <button type="button" aria-label="交付日数を1日増やす"
+                    onClick={() => setDays((current) => current + 1)}>＋1</button>
+                </div>
               </div>
             </section>
-            <Results row={row} rows={rows} weeks={weeks} settings={settings} xr={xr} />
+            <MeasurementMenu value={settings.monthlyChecks} onChange={(monthlyChecks) => saveSettings({ monthlyChecks })} />
+            <Results row={row} rows={rows} days={days} settings={settings} xr={xr} />
           </div>
         </div>
         <p className="footnote">交付数は元シートの集計式による目安です。交付前に処方内容・製剤・包装を照合してください。</p>
       </main>
 
       <div className={status ? 'status-toast' : 'sr-only'} role="status">{status}</div>
-      <SettingsDialog key={dialogVersion} dialogRef={settingsDialog} settings={settings} onSave={saveSettings} />
+      <SettingsDialog key={dialogVersion} dialogRef={settingsDialog} settings={settings}
+        onSave={(changes) => saveSettings(changes, '物品設定を保存しました。')} />
     </div>
   );
 }

@@ -253,9 +253,10 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
 
 .period-choices {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 7px;
 }
+.period-adjust { grid-column: span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .period-choices button, .check-presets button {
   width: 100%;
   min-height: 44px;
@@ -276,6 +277,12 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
 .period-choices button:hover:not([aria-pressed="true"]), .check-presets button:hover:not([aria-pressed="true"]) {
   background: var(--mint);
 }
+.period-adjust button { color: var(--green); background: var(--mint); }
+.period-adjust button:disabled { opacity: .55; cursor: default; }
+
+.measurement-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.measurement-heading .number-field { width: 134px; }
+.measurement-heading .number-field input { min-height: 44px; padding-inline-end: 53px; font-size: 1.18rem; }
 
 .results-card { overflow: hidden; }
 .results-heading {
@@ -384,7 +391,7 @@ tbody tr:last-child > * { border: 0; }
 .dialog-body { padding: 15px 20px 16px; }
 .dialog-body .number-field input { min-height: 46px; font-size: 1.22rem; }
 .check-presets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
-.pack-fields { display: grid; gap: 10px; border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+.pack-fields { display: grid; gap: 10px; }
 .pack-fields .setting-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(105px, .8fr); align-items: center; gap: 3px 8px; }
 .pack-fields .field-error { grid-column: 1 / -1; }
 .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px solid var(--line); padding: 12px 20px; }
