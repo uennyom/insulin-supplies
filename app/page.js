@@ -260,10 +260,7 @@ function Results({ row, rows, days, settings, xr }) {
       </div>
       {row ? (
         <div className="results-body">
-          <div className="result-group-heading">
-            <h3>インスリン</h3>
-            <p>集計単位は空打ち分を含みます</p>
-          </div>
+          <h3>インスリン</h3>
           <dl className="tile-grid">
             <ResultTile label="ボーラス" value={row.bolusPens} unit="本"
               detail={`${formatUnits(row.bolusUnits, row.scale)} 単位`} />
@@ -273,7 +270,7 @@ function Results({ row, rows, days, settings, xr }) {
               detail={`${formatUnits(row.weeklyUnits, row.scale)} 単位`} />
           </dl>
 
-          <div className="result-group-heading supplies-heading">
+          <div className="supplies-heading">
             <h3>注射・測定物品</h3>
             <p>血糖測定 <strong>{formatCount(row.checks)}</strong> 回</p>
           </div>
@@ -415,7 +412,7 @@ export default function HomePage() {
                   </label>
                 </div>
               </div>
-              {doseField('basal', '基礎インスリンの単位／日', '単位／日', true)}
+              {doseField('basal', '基礎インスリンの単位', '単位', true)}
             </div>
             <div className="dose-section" role="group" aria-labelledby="weekly-label">
               <div className="dose-caption">
@@ -447,7 +444,6 @@ export default function HomePage() {
             <Results row={row} rows={rows} days={days} settings={settings} xr={xr} />
           </div>
         </div>
-        <p className="footnote">交付数は元シートの集計式による目安です。交付前に処方内容・製剤・包装を照合してください。</p>
       </main>
 
       <div className={status ? 'status-toast' : 'sr-only'} role="status">{status}</div>

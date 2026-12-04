@@ -330,16 +330,16 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
 .result-tile dd strong { color: var(--forest-deep); font-size: 1.8rem; line-height: 1.25; font-weight: 780; }
 .result-tile dd span { font-size: .74rem; font-weight: 725; }
 .result-tile .result-detail { color: var(--muted); font-size: .7rem; line-height: 1.6; }
-.result-group-heading {
+.supplies-heading {
   display: flex;
   justify-content: space-between;
   gap: 4px 10px;
   align-items: baseline;
   flex-wrap: wrap;
+  margin-top: 15px;
 }
-.result-group-heading p { color: var(--muted); font-size: .75rem; }
-.result-group-heading strong { color: var(--ink); }
-.supplies-heading { margin-top: 15px; }
+.supplies-heading p { color: var(--muted); font-size: .75rem; }
+.supplies-heading strong { color: var(--ink); }
 .supplies-grid .result-tile { background: var(--input); border-color: var(--line); }
 .result-error { padding: 24px 20px; color: var(--error); font-size: .89rem; }
 
@@ -352,8 +352,6 @@ thead th { background: var(--input); color: var(--muted); }
 tr > :first-child { text-align: left; }
 tbody tr:last-child > * { border: 0; }
 .selected-week { background: var(--mint); color: var(--forest-deep); font-weight: 750; }
-
-.footnote { margin-top: 18px; color: var(--muted); font-size: .76rem; line-height: 1.75; }
 
 .status-toast {
   position: fixed;
