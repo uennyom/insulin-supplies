@@ -28,7 +28,7 @@ const PACK_FIELDS = [
   ['lancetPack', '穿刺針', '個／箱'],
 ];
 
-const CHECK_PRESETS = ['0', '20', '30', '40', '60', '120'];
+const CHECK_PRESETS = ['0', '20', '30', '40', '60', '90', '120'];
 const DAY_PRESETS_BY_WEEK = { 4: 30, 8: 60, 12: 90 };
 const PERIOD_OPTIONS = WEEK_OPTIONS.flatMap((week) => {
   const weekOption = { days: week * 7, label: `${week} 週` };
@@ -178,7 +178,7 @@ function MeasurementMenu({ value, onChange }) {
   }
 
   return (
-    <section className="card period-card" aria-labelledby="measurement-title">
+    <section className="card period-card measurement-card" aria-labelledby="measurement-title">
       <div className="measurement-heading">
         <h2 id="measurement-title">測定回数</h2>
         <div className="number-field">

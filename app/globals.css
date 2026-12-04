@@ -404,7 +404,12 @@ tbody tr:last-child > * { border: 0; }
 }
 .dialog-body { padding: 15px 20px 16px; }
 .dialog-body .number-field input { min-height: 46px; font-size: 1.22rem; }
-.check-presets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
+.measurement-card { container-type: inline-size; }
+.check-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
+
+@container (min-width: 344px) {
+  .check-presets { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
 .pack-fields { display: grid; gap: 10px; }
 .pack-fields .setting-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(105px, .8fr); align-items: center; gap: 3px 8px; }
 .pack-fields .field-error { grid-column: 1 / -1; }
@@ -453,10 +458,6 @@ tbody tr:last-child > * { border: 0; }
   .tile-grid { gap: 6px; }
   .result-tile { padding-inline: 7px; }
 
-}
-
-@media (max-width: 370px) {
-  .check-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 360px) {
