@@ -27,7 +27,6 @@ const PACK_FIELDS = [
 ];
 
 const CHECK_PRESETS = ['0', '20', '30', '60', '120'];
-const WEEK_PRESETS = [4, 8, 12];
 
 function settingsKey() {
   const path = window.location.pathname.replace(/\/(?:index\.html)?$/, '');
@@ -381,17 +380,10 @@ export default function HomePage() {
                 <span className="days">{weeks * 7} 日間</span>
               </div>
               <div className="period-choices" role="group" aria-labelledby="period-title">
-                {WEEK_PRESETS.map((value) => (
+                {WEEK_OPTIONS.map((value) => (
                   <button key={value} type="button" aria-pressed={weeks === value}
                     onClick={() => setWeeks(value)}>{value} 週</button>
                 ))}
-                <label className="week-select">
-                  <span className="sr-only">交付期間を1〜13週から選択</span>
-                  <select value={WEEK_PRESETS.includes(weeks) ? '' : weeks} onChange={(event) => setWeeks(Number(event.target.value))}>
-                    <option value="" disabled>週を選択</option>
-                    {WEEK_OPTIONS.map((value) => <option key={value} value={value}>{value} 週</option>)}
-                  </select>
-                </label>
               </div>
             </section>
             <Results row={row} rows={rows} weeks={weeks} settings={settings} xr={xr} />

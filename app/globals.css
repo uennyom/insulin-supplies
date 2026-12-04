@@ -18,9 +18,8 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-button, input, select { font: inherit; }
-button, select { cursor: pointer; }
-button, select { -webkit-tap-highlight-color: transparent; }
+button, input { font: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid #35876b; outline-offset: 3px; }
 h1, h2, h3, p, dl, dd { margin: 0; }
 
@@ -256,10 +255,10 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
 
 .period-choices {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(93px, 1.21fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 7px;
 }
-.period-choices button, .period-choices select, .check-presets button {
+.period-choices button, .check-presets button {
   width: 100%;
   min-height: 44px;
   padding: 5px 4px;
@@ -279,8 +278,6 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
 .period-choices button:hover:not([aria-pressed="true"]), .check-presets button:hover:not([aria-pressed="true"]) {
   background: var(--mint);
 }
-.week-select { display: block; min-width: 0; }
-.period-choices select { padding-inline: 7px 3px; font-size: .81rem; }
 
 .results-card { overflow: hidden; }
 .results-heading {
