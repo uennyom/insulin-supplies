@@ -1,0 +1,407 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import {
+  DEFAULT_SETTINGS,
+  DOSE_FIELDS,
+  EMPTY_DOSES,
+  WEEK_OPTIONS,
+  calculateWeeks,
+  formatCount,
+  formatUnits,
+  getDoseError,
+  getSettingError,
+  normalizeNumber,
+} from '../lib/calculation.mjs';
+
+const MEALS = [
+  ['morning', '朝'],
+  ['noon', '昼'],
+  ['evening', '夕'],
+];
+
+const PACK_FIELDS = [
+  ['needlePack', '注射針', '本／箱'],
+  ['sensorPack', '血糖測定用センサー', '枚／箱'],
+  ['lancetPack', '穿刺針', '個／箱'],
+];
+
+const CHECK_PRESETS = ['0', '20', '30', '60', '120'];
+const WEEK_PRESETS = [4, 8, 12];
+
+function settingsKey() {
+  const path = window.location.pathname.replace(/\/(?:index\.html)?$/, '');
+  return `insulin-supplies:settings:v1:${path}`;
+}
+
+function DoseField({ field, label, unit, value, onChange, onNext, inputRefs, hideLabel = false }) {
+  const error = getDoseError(field, value);
+  const errorId = `${field}-error`;
+
+  return (
+    <div className="dose-field">
+      <label htmlFor={field} className={hideLabel ? 'sr-only' : 'field-label'}>{label}</label>
+      <div className="number-field">
+        <input
+          id={field}
+          ref={(element) => { inputRefs.current[field] = element; }}
+          type="text"
+          inputMode={field === 'weekly' ? 'numeric' : 'decimal'}
+          enterKeyHint={field === 'weekly' ? 'done' : 'next'}
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={24}
+          placeholder="0"
+          value={value}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          onChange={(event) => onChange(field, event.target.value)}
+          onBlur={(event) => onChange(field, normalizeNumber(event.target.value))}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              onNext(field, event.currentTarget);
+            }
+          }}
+        />
+        <span aria-hidden="true">{unit}</span>
+      </div>
+      {error && <p id={errorId} className="field-error">{error}</p>}
+    </div>
+  );
+}
+
+function SettingsDialog({ dialogRef, settings, onSave }) {
+  const [draft, setDraft] = useState(settings);
+  const [attempted, setAttempted] = useState(false);
+
+  function change(field, value) {
+    setDraft((existing) => ({ ...existing, [field]: value }));
+  }
+
+  function save(event) {
+    event.preventDefault();
+    setAttempted(true);
+    const firstInvalid = Object.keys(DEFAULT_SETTINGS).find((field) => getSettingError(field, draft[field]));
+    if (firstInvalid) {
+      event.currentTarget.elements.namedItem(firstInvalid)?.focus();
+      return;
+    }
+
+    const next = Object.fromEntries(Object.entries(draft).map(([field, value]) =>
+      [field, BigInt(normalizeNumber(value)).toString()],
+    ));
+    onSave(next);
+    dialogRef.current.close();
+  }
+
+  function settingInput(field, label, unit) {
+    const error = attempted && getSettingError(field, draft[field]);
+    const id = `setting-${field}`;
+    return (
+      <div className="setting-field" key={field}>
+        <label className="field-label" htmlFor={id}>{label}</label>
+        <div className="number-field">
+          <input
+            id={id}
+            name={field}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={24}
+            value={draft[field]}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
+            onChange={(event) => change(field, event.target.value)}
+          />
+          <span aria-hidden="true">{unit}</span>
+        </div>
+        {error && <p id={`${id}-error`} className="field-error">{error}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <dialog className="settings-dialog" ref={dialogRef} aria-labelledby="settings-title">
+      <form onSubmit={save}>
+        <div className="dialog-heading">
+          <div>
+            <h2 id="settings-title">物品設定</h2>
+            <p>月あたりの測定回数と、物品1箱の入数を設定します。</p>
+          </div>
+          <button type="button" className="dialog-close" aria-label="設定を閉じる" onClick={() => dialogRef.current.close()}>
+            ×
+          </button>
+        </div>
+        <div className="dialog-body">
+          {settingInput('monthlyChecks', '血糖測定回数', '回／月')}
+          <div className="check-presets" role="group" aria-label="測定回数の候補">
+            {CHECK_PRESETS.map((count) => (
+              <button key={count} type="button" aria-pressed={draft.monthlyChecks === count}
+                onClick={() => change('monthlyChecks', count)}>{count}</button>
+            ))}
+          </div>
+          <div className="pack-fields">
+            {PACK_FIELDS.map(([field, label, unit]) => settingInput(field, label, unit))}
+          </div>
+        </div>
+        <div className="dialog-actions">
+          <button type="button" className="secondary-button" onClick={() => {
+            setDraft(DEFAULT_SETTINGS);
+            setAttempted(false);
+          }}>初期値に戻す</button>
+          <button type="submit" className="primary-button">設定を保存</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+function ResultTile({ label, value, unit, detail }) {
+  return (
+    <div className="result-tile">
+      <dt>{label}</dt>
+      <dd><strong>{formatCount(value)}</strong><span>{unit}</span></dd>
+      <dd className="result-detail">{detail}</dd>
+    </div>
+  );
+}
+
+function Results({ row, rows, weeks, settings, xr }) {
+  return (
+    <section className="card results-card" aria-labelledby="results">
+      <div className="results-heading">
+        <h2 id="results">交付数の目安</h2>
+        <span>{weeks} 週間分</span>
+      </div>
+      {row ? (
+        <div className="results-body">
+          <div className="result-group-heading">
+            <h3>インスリン</h3>
+            <p>集計単位は空打ち分を含みます</p>
+          </div>
+          <dl className="tile-grid">
+            <ResultTile label="ボーラス" value={row.bolusPens} unit="本"
+              detail={`${formatUnits(row.bolusUnits, row.scale)} 単位`} />
+            <ResultTile label={xr ? '基礎（XR）' : '基礎（通常）'} value={row.basalPens} unit="本"
+              detail={`${formatUnits(row.basalUnits, row.scale)} 単位`} />
+            <ResultTile label="アウィクリ700" value={row.weeklyPens} unit="本"
+              detail={`${formatUnits(row.weeklyUnits, row.scale)} 単位`} />
+          </dl>
+
+          <div className="result-group-heading supplies-heading">
+            <h3>注射・測定物品</h3>
+            <p>血糖測定 <strong>{formatCount(row.checks)}</strong> 回</p>
+          </div>
+          <dl className="tile-grid supplies-grid">
+            <ResultTile label="注射針" value={row.needleBoxes} unit="箱"
+              detail={`${formatCount(row.needles)} 本必要`} />
+            <ResultTile label="センサー" value={row.sensorBoxes} unit="箱"
+              detail={`${formatCount(BigInt(settings.sensorPack))} 枚／箱`} />
+            <ResultTile label="穿刺針" value={row.lancetBoxes} unit="箱"
+              detail={`${formatCount(BigInt(settings.lancetPack))} 個／箱`} />
+          </dl>
+          <div className="comparison">
+            <h3 id="weekly-results-title">1〜13週の交付数</h3>
+            <div className="table-scroll" role="region" aria-labelledby="weekly-results-title" tabIndex={0}>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">期間</th>
+                    <th scope="col">ボーラス<br />（本）</th>
+                    <th scope="col">基礎<br />（本）</th>
+                    <th scope="col">アウィクリ<br />（本）</th>
+                    <th scope="col">注射針<br />（箱）</th>
+                    <th scope="col">センサー<br />（箱）</th>
+                    <th scope="col">穿刺針<br />（箱）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((item) => (
+                    <tr key={item.weeks} className={item.weeks === weeks ? 'selected-week' : undefined}>
+                      <th scope="row">{item.weeks}週</th>
+                      <td>{formatCount(item.bolusPens)}</td>
+                      <td>{formatCount(item.basalPens)}</td>
+                      <td>{formatCount(item.weeklyPens)}</td>
+                      <td>{formatCount(item.needleBoxes)}</td>
+                      <td>{formatCount(item.sensorBoxes)}</td>
+                      <td>{formatCount(item.lancetBoxes)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : <p className="result-error" role="status">赤く表示された入力欄を確認してください。</p>}
+    </section>
+  );
+}
+
+export default function HomePage() {
+  const [doses, setDoses] = useState(EMPTY_DOSES);
+  const [xr, setXr] = useState(false);
+  const [weeks, setWeeks] = useState(4);
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [dialogVersion, setDialogVersion] = useState(0);
+  const [status, setStatus] = useState('');
+  const inputRefs = useRef({});
+  const settingsButton = useRef(null);
+  const settingsDialog = useRef(null);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(settingsKey()));
+      if (saved && Object.keys(DEFAULT_SETTINGS).every((field) =>
+        typeof saved[field] === 'string' && !getSettingError(field, saved[field]),
+      )) {
+        setSettings(Object.fromEntries(Object.keys(DEFAULT_SETTINGS).map((field) =>
+          [field, normalizeNumber(saved[field])],
+        )));
+      }
+    } catch {
+      // A fresh page can still calculate when storage is unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!dialogVersion) return;
+    const dialog = settingsDialog.current;
+    dialog.showModal();
+    const restoreFocus = () => settingsButton.current?.focus();
+    dialog.addEventListener('close', restoreFocus, { once: true });
+    return () => dialog.removeEventListener('close', restoreFocus);
+  }, [dialogVersion]);
+
+  useEffect(() => {
+    if (!status) return;
+    const timer = window.setTimeout(() => setStatus(''), 4200);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
+  function updateDose(field, value) {
+    setDoses((current) => current[field] === value ? current : { ...current, [field]: value });
+    setStatus('');
+  }
+
+  function nextDose(field, input) {
+    if (getDoseError(field, input.value)) return;
+    const next = DOSE_FIELDS[DOSE_FIELDS.indexOf(field) + 1];
+    if (next) inputRefs.current[next]?.focus();
+    else input.blur();
+  }
+
+  function clearDoses() {
+    setDoses(EMPTY_DOSES);
+    setXr(false);
+    setStatus('処方単位をクリアしました。');
+  }
+
+  function saveSettings(next) {
+    setSettings(next);
+    try {
+      localStorage.setItem(settingsKey(), JSON.stringify(next));
+      setStatus('物品設定を保存しました。');
+    } catch {
+      setStatus('物品設定を反映しました。このブラウザには保存できませんでした。');
+    }
+  }
+
+  const rows = calculateWeeks(doses, xr, settings);
+  const row = rows?.[weeks - 1];
+  const doseField = (field, label, unit, hideLabel) => (
+    <DoseField key={field} field={field} label={label} unit={unit} hideLabel={hideLabel}
+      value={doses[field]} onChange={updateDose} onNext={nextDose} inputRefs={inputRefs} />
+  );
+
+  return (
+    <div className="page">
+      <header className="app-bar">
+        <div className="bar-inner">
+          <button type="button" className="bar-button clear-button" onClick={clearDoses}>
+            <span aria-hidden="true">↶</span>クリア
+          </button>
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true" />
+            <span>交付数計算</span>
+          </div>
+          <button type="button" className="bar-button settings-button" ref={settingsButton}
+            aria-haspopup="dialog" onClick={() => setDialogVersion((version) => version + 1)}>
+            <span aria-hidden="true">⚙</span>設定
+          </button>
+        </div>
+      </header>
+
+      <main className="workspace">
+        <h1 className="intro">インスリン・注射物品計算</h1>
+        <div className="app-grid">
+          <section className="card dose-card" aria-labelledby="dose-title">
+            <div className="card-heading">
+              <h2 id="dose-title">処方単位</h2>
+              <p>空欄は 0 単位として集計します。</p>
+            </div>
+            <div className="dose-section" role="group" aria-labelledby="bolus-label">
+              <div className="dose-caption">
+                <h3 id="bolus-label">ボーラス</h3>
+                <span>単位／回</span>
+              </div>
+              <div className="meal-grid">
+                {MEALS.map(([field, label]) => doseField(field, label, '単位', false))}
+              </div>
+            </div>
+            <div className="dose-section" role="group" aria-labelledby="basal-label">
+              <div className="dose-caption with-switch">
+                <h3 id="basal-label">基礎インスリン</h3>
+                <div className="segmented" role="group" aria-label="基礎インスリンの製剤">
+                  <label>
+                    <input type="radio" name="basal-type" checked={!xr} onChange={() => { setXr(false); setStatus(''); }} />
+                    <span>通常</span>
+                  </label>
+                  <label>
+                    <input type="radio" name="basal-type" checked={xr} onChange={() => { setXr(true); setStatus(''); }} />
+                    <span>XR</span>
+                  </label>
+                </div>
+              </div>
+              {doseField('basal', '基礎インスリンの単位／日', '単位／日', true)}
+            </div>
+            <div className="dose-section" role="group" aria-labelledby="weekly-label">
+              <div className="dose-caption">
+                <h3 id="weekly-label">アウィクリ700</h3>
+                <span>週1回</span>
+              </div>
+              {doseField('weekly', 'アウィクリ700の単位／週', '単位／週', true)}
+            </div>
+          </section>
+
+          <div className="summary-column">
+            <section className="card period-card" aria-labelledby="period-title">
+              <div className="period-heading">
+                <h2 id="period-title">交付期間</h2>
+                <span className="days">{weeks * 7} 日間</span>
+              </div>
+              <div className="period-choices" role="group" aria-labelledby="period-title">
+                {WEEK_PRESETS.map((value) => (
+                  <button key={value} type="button" aria-pressed={weeks === value}
+                    onClick={() => setWeeks(value)}>{value} 週</button>
+                ))}
+                <label className="week-select">
+                  <span className="sr-only">交付期間を1〜13週から選択</span>
+                  <select value={WEEK_PRESETS.includes(weeks) ? '' : weeks} onChange={(event) => setWeeks(Number(event.target.value))}>
+                    <option value="" disabled>週を選択</option>
+                    {WEEK_OPTIONS.map((value) => <option key={value} value={value}>{value} 週</option>)}
+                  </select>
+                </label>
+              </div>
+            </section>
+            <Results row={row} rows={rows} weeks={weeks} settings={settings} xr={xr} />
+          </div>
+        </div>
+        <p className="footnote">交付数は元シートの集計式による目安です。交付前に処方内容・製剤・包装を照合してください。</p>
+      </main>
+
+      <div className={status ? 'status-toast' : 'sr-only'} role="status">{status}</div>
+      <SettingsDialog key={dialogVersion} dialogRef={settingsDialog} settings={settings} onSave={saveSettings} />
+    </div>
+  );
+}
