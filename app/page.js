@@ -35,6 +35,14 @@ const PERIOD_OPTIONS = WEEK_OPTIONS.flatMap((week) => {
   const days = DAY_PRESETS_BY_WEEK[week];
   return days ? [weekOption, { days, label: `${days} 日` }] : [weekOption];
 });
+const WEEKLY_RESULT_COLUMNS = [
+  ['bolusPens', 'ボーラス', '本'],
+  ['basalPens', '基礎', '本'],
+  ['weeklyPens', 'アウィクリ', '本'],
+  ['needleBoxes', '注射針', '箱'],
+  ['sensorBoxes', 'センサー', '箱'],
+  ['lancetBoxes', '穿刺針', '箱'],
+];
 
 function settingsKey() {
   const path = window.location.pathname.replace(/\/(?:index\.html)?$/, '');
@@ -210,6 +218,38 @@ function ResultTile({ label, value, unit, detail }) {
   );
 }
 
+function WeeklyResultsTable({ rows, days }) {
+  const columns = WEEKLY_RESULT_COLUMNS.filter(([field]) => rows.some((row) => row[field] > 0n));
+
+  return (
+    <div className="comparison">
+      <h3 id="weekly-results-title">1〜13週の交付数</h3>
+      {columns.length ? (
+        <div className="table-scroll" role="region" aria-labelledby="weekly-results-title" tabIndex={0}>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">期間</th>
+                {columns.map(([field, label, unit]) => (
+                  <th key={field} scope="col">{label}<br />（{unit}）</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((item) => (
+                <tr key={item.days} className={item.days === days ? 'selected-week' : undefined}>
+                  <th scope="row">{item.days / 7}週</th>
+                  {columns.map(([field]) => <td key={field}>{formatCount(item[field])}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <p className="comparison-empty">表示する交付数がありません。</p>}
+    </div>
+  );
+}
+
 function Results({ row, rows, days, settings, xr }) {
   const weeks = WEEK_DAYS.includes(days) ? days / 7 : null;
   return (
@@ -245,37 +285,7 @@ function Results({ row, rows, days, settings, xr }) {
             <ResultTile label="穿刺針" value={row.lancetBoxes} unit="箱"
               detail={`${formatCount(BigInt(settings.lancetPack))} 個／箱`} />
           </dl>
-          <div className="comparison">
-            <h3 id="weekly-results-title">1〜13週の交付数</h3>
-            <div className="table-scroll" role="region" aria-labelledby="weekly-results-title" tabIndex={0}>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">期間</th>
-                    <th scope="col">ボーラス<br />（本）</th>
-                    <th scope="col">基礎<br />（本）</th>
-                    <th scope="col">アウィクリ<br />（本）</th>
-                    <th scope="col">注射針<br />（箱）</th>
-                    <th scope="col">センサー<br />（箱）</th>
-                    <th scope="col">穿刺針<br />（箱）</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((item) => (
-                    <tr key={item.days} className={item.days === days ? 'selected-week' : undefined}>
-                      <th scope="row">{item.days / 7}週</th>
-                      <td>{formatCount(item.bolusPens)}</td>
-                      <td>{formatCount(item.basalPens)}</td>
-                      <td>{formatCount(item.weeklyPens)}</td>
-                      <td>{formatCount(item.needleBoxes)}</td>
-                      <td>{formatCount(item.sensorBoxes)}</td>
-                      <td>{formatCount(item.lancetBoxes)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <WeeklyResultsTable rows={rows} days={days} />
         </div>
       ) : <p className="result-error" role="status">赤く表示された入力欄を確認してください。</p>}
     </section>
@@ -418,21 +428,19 @@ export default function HomePage() {
 
           <div className="summary-column">
             <section className="card period-card" aria-labelledby="period-title">
-              <div className="period-heading">
-                <h2 id="period-title">交付期間</h2>
-                <span className="days" aria-live="polite">{days} 日間</span>
-              </div>
+              <h2 id="period-title" className="period-heading">交付期間</h2>
               <div className="period-choices" role="group" aria-labelledby="period-title">
                 {PERIOD_OPTIONS.map((option) => (
                   <button key={option.days} type="button" aria-pressed={days === option.days}
                     onClick={() => setDays(option.days)}>{option.label}</button>
                 ))}
-                <div className="period-adjust" role="group" aria-label="交付日数の調整">
-                  <button type="button" aria-label="交付日数を1日減らす" disabled={days <= 1}
-                    onClick={() => setDays((current) => Math.max(1, current - 1))}>−1</button>
-                  <button type="button" aria-label="交付日数を1日増やす"
-                    onClick={() => setDays((current) => current + 1)}>＋1</button>
-                </div>
+              </div>
+              <div className="period-adjust" role="group" aria-label="交付日数の調整">
+                <button type="button" aria-label="交付日数を1日減らす" disabled={days <= 1}
+                  onClick={() => setDays((current) => Math.max(1, current - 1))}>−</button>
+                <output className="adjusted-days" aria-live="polite">{days} 日</output>
+                <button type="button" aria-label="交付日数を1日増やす"
+                  onClick={() => setDays((current) => current + 1)}>＋</button>
               </div>
             </section>
             <MeasurementMenu value={settings.monthlyChecks} onChange={(monthlyChecks) => saveSettings({ monthlyChecks })} />

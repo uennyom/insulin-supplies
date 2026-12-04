@@ -239,24 +239,13 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
 
 .summary-column { display: grid; gap: 15px; min-width: 0; }
 .period-card { padding: 17px 20px 19px; }
-.period-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-.days {
-  padding: 4px 10px;
-  border-radius: 100px;
-  background: var(--mint);
-  color: var(--forest);
-  font-size: .79rem;
-  line-height: 1.4;
-  font-weight: 740;
-  white-space: nowrap;
-}
+.period-heading { margin-bottom: 12px; }
 
 .period-choices {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 7px;
 }
-.period-adjust { grid-column: span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .period-choices button, .check-presets button {
   width: 100%;
   min-height: 44px;
@@ -277,8 +266,32 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
 .period-choices button:hover:not([aria-pressed="true"]), .check-presets button:hover:not([aria-pressed="true"]) {
   background: var(--mint);
 }
-.period-adjust button { color: var(--green); background: var(--mint); }
-.period-adjust button:disabled { opacity: .55; cursor: default; }
+.period-adjust {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+}
+.period-adjust button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #93b8a3;
+  border-radius: 50%;
+  color: var(--forest);
+  background: var(--mint);
+  font-size: 1.25rem;
+  line-height: 1;
+  font-weight: 740;
+}
+.period-adjust button:hover:not(:disabled) { background: #cfe5d7; }
+.period-adjust button:disabled { opacity: .5; cursor: default; }
+.adjusted-days { min-width: 4.2rem; text-align: center; font-size: .94rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 
 .measurement-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .measurement-heading .number-field { width: 134px; }
@@ -331,11 +344,12 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
 .result-error { padding: 24px 20px; color: var(--error); font-size: .89rem; }
 
 .comparison { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
-.table-scroll { overflow-x: auto; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 9px; }
-table { width: 100%; border-collapse: collapse; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.comparison-empty { margin-bottom: 14px; color: var(--muted); font-size: .81rem; line-height: 1.55; }
+.table-scroll { width: fit-content; max-width: 100%; overflow-x: auto; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 9px; }
+table { border-collapse: collapse; font-size: .75rem; font-variant-numeric: tabular-nums; }
 th, td { padding: 7px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
 thead th { background: var(--input); color: var(--muted); }
-th:first-child { text-align: left; }
+tr > :first-child { text-align: left; }
 tbody tr:last-child > * { border: 0; }
 .selected-week { background: var(--mint); color: var(--forest-deep); font-weight: 750; }
 
