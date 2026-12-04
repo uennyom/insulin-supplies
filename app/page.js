@@ -26,7 +26,7 @@ const PACK_FIELDS = [
   ['lancetPack', '穿刺針', '個／箱'],
 ];
 
-const CHECK_PRESETS = ['0', '20', '30', '60', '120'];
+const CHECK_PRESETS = ['0', '20', '30', '40', '60', '120'];
 
 function settingsKey() {
   const path = window.location.pathname.replace(/\/(?:index\.html)?$/, '');
@@ -335,10 +335,7 @@ export default function HomePage() {
         <h1 className="intro">インスリン・注射物品計算</h1>
         <div className="app-grid">
           <section className="card dose-card" aria-labelledby="dose-title">
-            <div className="card-heading">
-              <h2 id="dose-title">処方単位</h2>
-              <p>空欄は 0 単位として集計します。</p>
-            </div>
+            <h2 id="dose-title" className="card-heading">処方単位</h2>
             <div className="dose-section" role="group" aria-labelledby="bolus-label">
               <div className="dose-caption">
                 <h3 id="bolus-label">ボーラス</h3>

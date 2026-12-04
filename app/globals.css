@@ -76,7 +76,13 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .bar-button:hover { background: #2f584b; }
 .bar-button:focus-visible { outline-color: #b6e8c5; }
 .bar-button > span { font-size: 1.18rem; line-height: 1; }
-.clear-button { justify-self: start; }
+.clear-button {
+  justify-self: start;
+  color: #2b1b10;
+  border-color: #ffc27e;
+  background: #f6a44f;
+}
+.clear-button:hover { background: #ffb469; }
 .settings-button { justify-self: end; background: #285345; }
 
 .brand {
@@ -140,18 +146,10 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 }
 
 .dose-card { padding: 24px 26px 26px; }
-.card-heading {
-  display: flex;
-  justify-content: space-between;
-  gap: 5px 14px;
-  align-items: baseline;
-  flex-wrap: wrap;
-  margin-bottom: 19px;
-}
+.card-heading { margin-bottom: 19px; }
 
 h2 { font-size: 1.2rem; line-height: 1.4; font-weight: 760; }
 h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
-.card-heading p { color: var(--muted); font-size: .78rem; line-height: 1.55; }
 
 .dose-section { border-top: 1px solid var(--line); padding-top: 17px; }
 .dose-section + .dose-section { margin-top: 18px; }
@@ -385,7 +383,7 @@ tbody tr:last-child > * { border: 0; }
 }
 .dialog-body { padding: 15px 20px 16px; }
 .dialog-body .number-field input { min-height: 46px; font-size: 1.22rem; }
-.check-presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
+.check-presets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
 .pack-fields { display: grid; gap: 10px; border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
 .pack-fields .setting-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(105px, .8fr); align-items: center; gap: 3px 8px; }
 .pack-fields .field-error { grid-column: 1 / -1; }
@@ -417,7 +415,6 @@ tbody tr:last-child > * { border: 0; }
 
   .dose-card { padding: 15px 15px 17px; }
   .card-heading { margin-bottom: 11px; }
-  .card-heading p { font-size: .73rem; }
   h2 { font-size: 1.1rem; }
   .dose-section { padding-top: 11px; }
   .dose-section + .dose-section { margin-top: 12px; }
@@ -435,6 +432,10 @@ tbody tr:last-child > * { border: 0; }
   .tile-grid { gap: 6px; }
   .result-tile { padding-inline: 7px; }
 
+}
+
+@media (max-width: 370px) {
+  .check-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 360px) {
