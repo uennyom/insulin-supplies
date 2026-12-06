@@ -231,7 +231,7 @@ function ResultTile({ label, value, unit, detail }) {
   );
 }
 
-function MedicationResults({ row, xr }) {
+function InjectionResults({ row, xr }) {
   const products = [
     ['ボーラス', row.bolusPens, `${formatUnits(row.bolusUnits, row.scale)} 単位`],
     [xr ? '基礎（XR）' : '基礎（通常）', row.basalPens, `${formatUnits(row.basalUnits, row.scale)} 単位`],
@@ -239,11 +239,12 @@ function MedicationResults({ row, xr }) {
     ['オゼンピック', row.ozempicPens, `${formatUnits(row.ozempicTotalHundredths, 2)} mg`],
   ].filter(([, pens]) => pens > 0n);
 
-  if (!products.length) return null;
   return (
     <>
-      <h3>注射製剤</h3>
+      <h3>注射製剤・注射針</h3>
       <dl className="tile-grid">
+        <ResultTile label="注射針" value={row.needlesToDispense} unit="本"
+          detail={`${formatCount(row.needles)} 本必要`} />
         {products.map(([label, pens, detail]) => (
           <ResultTile key={label} label={label} value={pens} unit="本" detail={detail} />
         ))}
@@ -294,15 +295,13 @@ function Results({ row, rows, days, settings, xr }) {
       </div>
       {row ? (
         <div className="results-body">
-          <MedicationResults row={row} xr={xr} />
+          <InjectionResults row={row} xr={xr} />
 
           <div className="supplies-heading">
             <h3>注射・測定物品</h3>
             <p>血糖測定 <strong>{formatCount(row.checks)}</strong> 回</p>
           </div>
           <dl className="tile-grid supplies-grid">
-            <ResultTile label="注射針" value={row.needleBoxes} unit="箱"
-              detail={`${formatCount(row.needles)} 本必要`} />
             {row.checks > 0n && (
               <>
                 <ResultTile label="センサー" value={row.sensorBoxes} unit="箱"
