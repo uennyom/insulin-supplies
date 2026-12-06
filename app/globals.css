@@ -210,6 +210,10 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
 }
 .number-field input[aria-invalid] { border-color: var(--error); background: #fff5f3; }
 .meal-grid .number-field input { padding-inline-end: 41px; }
+.weekly-number-field { display: flex; align-items: baseline; gap: 6px; --weekly-digit-size: 1.65rem; }
+.weekly-number-field input { width: 78px; padding-inline: 9px; text-align: end; font-size: var(--weekly-digit-size); }
+.weekly-fixed-zero { color: var(--ink); font-size: var(--weekly-digit-size); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.weekly-number-field > span { position: static; transform: none; }
 .field-error { margin-top: 4px; color: var(--error); font-size: .75rem; line-height: 1.55; }
 
 .segmented {
@@ -441,6 +445,7 @@ tbody tr:last-child > * { border: 0; }
   .dose-caption { margin-bottom: 6px; }
   .meal-grid { gap: 7px; }
   .number-field input { min-height: 53px; font-size: 1.5rem; padding-inline-start: 10px; }
+  .weekly-number-field { --weekly-digit-size: 1.5rem; }
   .meal-grid .number-field input { padding-inline-end: 32px; }
   .number-field > span { inset-inline-end: 8px; font-size: .68rem; }
 

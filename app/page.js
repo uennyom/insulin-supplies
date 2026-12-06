@@ -13,6 +13,7 @@ import {
   getDoseError,
   getSettingError,
   normalizeNumber,
+  parseWeeklyDosePrefix,
   stripDoseLeadingZeros,
 } from '../lib/calculation.mjs';
 
@@ -50,38 +51,48 @@ function settingsKey() {
 }
 
 function DoseField({ field, label, unit, value, onChange, onNext, inputRefs, hideLabel = false }) {
-  const error = getDoseError(field, value);
+  const weekly = field === 'weekly';
+  const error = weekly
+    ? (parseWeeklyDosePrefix(value) === null ? '十の位以上を0〜70の整数で入力してください。' : '')
+    : getDoseError(field, value);
   const errorId = `${field}-error`;
+
+  function changeValue(raw) {
+    const stripped = stripDoseLeadingZeros(raw);
+    onChange(field, weekly && /^[0０]$/.test(stripped) ? '' : stripped);
+  }
 
   return (
     <div className="dose-field">
       <label htmlFor={field} className={hideLabel ? 'sr-only' : 'field-label'}>{label}</label>
-      <div className="number-field">
+      <div className={`number-field${weekly ? ' weekly-number-field' : ''}`}>
         <input
           id={field}
           ref={(element) => { inputRefs.current[field] = element; }}
           type="text"
-          inputMode={field === 'weekly' ? 'numeric' : 'decimal'}
-          enterKeyHint={field === 'weekly' ? 'done' : 'next'}
+          inputMode={weekly ? 'numeric' : 'decimal'}
+          enterKeyHint={weekly ? 'done' : 'next'}
           autoComplete="off"
           spellCheck={false}
           maxLength={24}
-          placeholder="0"
+          placeholder={weekly ? undefined : '0'}
           value={value}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           onChange={(event) => {
             const { value } = event.target;
-            onChange(field, event.nativeEvent.isComposing ? value : stripDoseLeadingZeros(value));
+            if (event.nativeEvent.isComposing) onChange(field, value);
+            else changeValue(value);
           }}
-          onBlur={(event) => onChange(field, stripDoseLeadingZeros(normalizeNumber(event.target.value)))}
+          onBlur={(event) => changeValue(normalizeNumber(event.target.value))}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              onNext(field, event.currentTarget);
+              if (!error) onNext(field, event.currentTarget);
             }
           }}
         />
+        {weekly && <strong className="weekly-fixed-zero" aria-hidden="true">0</strong>}
         <span aria-hidden="true">{unit}</span>
       </div>
       {error && <p id={errorId} className="field-error">{error}</p>}
@@ -336,7 +347,6 @@ export default function HomePage() {
   }
 
   function nextDose(field, input) {
-    if (getDoseError(field, input.value)) return;
     const next = DOSE_FIELDS[DOSE_FIELDS.indexOf(field) + 1];
     if (next) inputRefs.current[next]?.focus();
     else input.blur();
@@ -360,7 +370,10 @@ export default function HomePage() {
     }
   }
 
-  const [row, ...rows] = calculatePeriods(doses, xr, settings, [days, ...WEEK_DAYS]) ?? [];
+  const weeklyUnits = parseWeeklyDosePrefix(doses.weekly);
+  const [row, ...rows] = (weeklyUnits === null
+    ? null
+    : calculatePeriods({ ...doses, weekly: weeklyUnits }, xr, settings, [days, ...WEEK_DAYS])) ?? [];
   const doseField = (field, label, unit, hideLabel) => (
     <DoseField key={field} field={field} label={label} unit={unit} hideLabel={hideLabel}
       value={doses[field]} onChange={updateDose} onNext={nextDose} inputRefs={inputRefs} />
@@ -417,9 +430,9 @@ export default function HomePage() {
             <div className="dose-section" role="group" aria-labelledby="weekly-label">
               <div className="dose-caption">
                 <h3 id="weekly-label">アウィクリ700</h3>
-                <span>週1回</span>
+                <span>十の位以上を入力</span>
               </div>
-              {doseField('weekly', 'アウィクリ700の単位／週', '単位／週', true)}
+              {doseField('weekly', 'アウィクリ700の十の位以上（一の位は0単位で固定）', '単位／週', true)}
             </div>
           </section>
 
