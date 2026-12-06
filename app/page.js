@@ -29,6 +29,7 @@ const SETTINGS_FIELDS = [
   ['needlePack', '注射針', '本／箱'],
   ['sensorPack', '血糖測定用センサー', '枚／箱'],
   ['lancetPack', '穿刺針', '個／箱'],
+  ['swabPack', '消毒綿', '枚／箱'],
 ];
 
 const CHECK_PRESETS = ['0', '20', '30', '40', '60', '90', '120'];
@@ -46,6 +47,7 @@ const WEEKLY_RESULT_COLUMNS = [
   ['needleBoxes', '注射針', '箱'],
   ['sensorBoxes', 'センサー', '箱'],
   ['lancetBoxes', '穿刺針', '箱'],
+  ['swabBoxes', '消毒綿', '箱'],
 ];
 
 function settingsKey() {
@@ -309,6 +311,8 @@ function Results({ row, rows, days, settings, xr }) {
                   detail={`${formatCount(BigInt(settings.lancetPack))} 個／箱`} />
               </>
             )}
+            <ResultTile label="消毒綿" value={row.swabBoxes} unit="箱"
+              detail={`${formatCount(row.swabs)} 枚必要`} />
           </dl>
           <WeeklyResultsTable rows={rows} days={days} />
         </div>
