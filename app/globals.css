@@ -395,7 +395,6 @@ tbody tr:last-child > * { border: 0; }
   padding: 17px 20px;
   background: var(--mint);
 }
-.dialog-heading p { margin-top: 3px; color: var(--muted); font-size: .8rem; line-height: 1.55; }
 .dialog-close {
   flex: 0 0 44px;
   min-height: 44px;
@@ -406,12 +405,13 @@ tbody tr:last-child > * { border: 0; }
   font-size: 1.4rem;
 }
 .dialog-body { padding: 15px 20px 16px; }
-.dialog-body .number-field input { min-height: 46px; font-size: 1.22rem; }
+.dialog-body .number-field input { min-height: 46px; padding-inline-end: 52px; font-size: 1.22rem; }
 .check-presets { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 7px; }
 .check-presets button, .ozempic-choices button { padding-inline: 2px; }
-.pack-fields { display: grid; gap: 10px; }
-.pack-fields .setting-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(105px, .8fr); align-items: center; gap: 3px 8px; }
-.pack-fields .field-error { grid-column: 1 / -1; }
+.settings-fields { display: grid; gap: 10px; }
+.settings-fields .setting-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(105px, .8fr); align-items: center; gap: 3px 8px; }
+.settings-fields .field-error { grid-column: 1 / -1; }
+.settings-fields .setting-field:first-child { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
 .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px solid var(--line); padding: 12px 20px; }
 .primary-button, .secondary-button {
   min-height: 45px;

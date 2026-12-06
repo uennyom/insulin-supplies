@@ -24,7 +24,8 @@ const MEALS = [
   ['evening', '夕'],
 ];
 
-const PACK_FIELDS = [
+const SETTINGS_FIELDS = [
+  ['defaultDays', '初期の交付日数', '日'],
   ['needlePack', '注射針', '本／箱'],
   ['sensorPack', '血糖測定用センサー', '枚／箱'],
   ['lancetPack', '穿刺針', '個／箱'],
@@ -113,13 +114,13 @@ function SettingsDialog({ dialogRef, settings, onSave }) {
   function save(event) {
     event.preventDefault();
     setAttempted(true);
-    const firstInvalid = PACK_FIELDS.find(([field]) => getSettingError(field, draft[field]))?.[0];
+    const firstInvalid = SETTINGS_FIELDS.find(([field]) => getSettingError(field, draft[field]))?.[0];
     if (firstInvalid) {
       event.currentTarget.elements.namedItem(firstInvalid)?.focus();
       return;
     }
 
-    const next = Object.fromEntries(PACK_FIELDS.map(([field]) =>
+    const next = Object.fromEntries(SETTINGS_FIELDS.map(([field]) =>
       [field, BigInt(normalizeNumber(draft[field])).toString()],
     ));
     onSave(next);
@@ -156,17 +157,14 @@ function SettingsDialog({ dialogRef, settings, onSave }) {
     <dialog className="settings-dialog" ref={dialogRef} aria-labelledby="settings-title">
       <form onSubmit={save}>
         <div className="dialog-heading">
-          <div>
-            <h2 id="settings-title">物品設定</h2>
-            <p>物品1箱の入数を設定します。</p>
-          </div>
+          <h2 id="settings-title">設定</h2>
           <button type="button" className="dialog-close" aria-label="設定を閉じる" onClick={() => dialogRef.current.close()}>
             ×
           </button>
         </div>
         <div className="dialog-body">
-          <div className="pack-fields">
-            {PACK_FIELDS.map(([field, label, unit]) => settingInput(field, label, unit))}
+          <div className="settings-fields">
+            {SETTINGS_FIELDS.map(([field, label, unit]) => settingInput(field, label, unit))}
           </div>
         </div>
         <div className="dialog-actions">
@@ -236,7 +234,7 @@ function MedicationResults({ row, xr }) {
     ['ボーラス', row.bolusPens, `${formatUnits(row.bolusUnits, row.scale)} 単位`],
     [xr ? '基礎（XR）' : '基礎（通常）', row.basalPens, `${formatUnits(row.basalUnits, row.scale)} 単位`],
     ['アウィクリ700', row.weeklyPens, `${formatUnits(row.weeklyUnits, row.scale)} 単位`],
-    ['オゼンピック', row.ozempicPens, `${formatCount(row.ozempicShots)} 回分`],
+    ['オゼンピック', row.ozempicPens, `${formatUnits(row.ozempicTotalHundredths, 2)} mg`],
   ].filter(([, pens]) => pens > 0n);
 
   if (!products.length) return null;
@@ -303,10 +301,14 @@ function Results({ row, rows, days, settings, xr }) {
           <dl className="tile-grid supplies-grid">
             <ResultTile label="注射針" value={row.needleBoxes} unit="箱"
               detail={`${formatCount(row.needles)} 本必要`} />
-            <ResultTile label="センサー" value={row.sensorBoxes} unit="箱"
-              detail={`${formatCount(BigInt(settings.sensorPack))} 枚／箱`} />
-            <ResultTile label="穿刺針" value={row.lancetBoxes} unit="箱"
-              detail={`${formatCount(BigInt(settings.lancetPack))} 個／箱`} />
+            {row.checks > 0n && (
+              <>
+                <ResultTile label="センサー" value={row.sensorBoxes} unit="箱"
+                  detail={`${formatCount(BigInt(settings.sensorPack))} 枚／箱`} />
+                <ResultTile label="穿刺針" value={row.lancetBoxes} unit="箱"
+                  detail={`${formatCount(BigInt(settings.lancetPack))} 個／箱`} />
+              </>
+            )}
           </dl>
           <WeeklyResultsTable rows={rows} days={days} />
         </div>
@@ -318,7 +320,7 @@ function Results({ row, rows, days, settings, xr }) {
 export default function HomePage() {
   const [doses, setDoses] = useState(EMPTY_DOSES);
   const [xr, setXr] = useState(false);
-  const [days, setDays] = useState(28);
+  const [days, setDays] = useState(Number(DEFAULT_SETTINGS.defaultDays));
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [dialogVersion, setDialogVersion] = useState(0);
   const [status, setStatus] = useState('');
@@ -329,13 +331,14 @@ export default function HomePage() {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(settingsKey()));
-      if (saved && Object.keys(DEFAULT_SETTINGS).every((field) =>
-        typeof saved[field] === 'string' && !getSettingError(field, saved[field]),
-      )) {
-        setSettings(Object.fromEntries(Object.keys(DEFAULT_SETTINGS).map((field) =>
-          [field, normalizeNumber(saved[field])],
-        )));
-      }
+      if (!saved) return;
+      const next = Object.fromEntries(Object.entries(DEFAULT_SETTINGS).map(([field, fallback]) => {
+        const value = saved[field];
+        const valid = typeof value === 'string' && !getSettingError(field, value);
+        return [field, valid ? BigInt(normalizeNumber(value)).toString() : fallback];
+      }));
+      setSettings(next);
+      setDays(Number(next.defaultDays));
     } catch {
       // A fresh page can still calculate when storage is unavailable.
     }
@@ -377,6 +380,7 @@ export default function HomePage() {
   function saveSettings(changes, message = '') {
     const next = { ...settings, ...changes };
     setSettings(next);
+    if (next.defaultDays !== settings.defaultDays) setDays(Number(next.defaultDays));
     try {
       localStorage.setItem(settingsKey(), JSON.stringify(next));
       setStatus(message);
@@ -458,7 +462,7 @@ export default function HomePage() {
               <div className="ozempic-choices" role="group" aria-labelledby="ozempic-label">
                 {OZEMPIC_DOSES.map(({ label }) => (
                   <button key={label} type="button" aria-pressed={doses.ozempic === label}
-                    onClick={() => updateDose('ozempic', label)}>{label} mg</button>
+                    onClick={() => updateDose('ozempic', label)}>{label === EMPTY_DOSES.ozempic ? 'なし' : `${label} mg`}</button>
                 ))}
               </div>
             </div>
@@ -477,8 +481,8 @@ export default function HomePage() {
                 <button type="button" aria-label="交付日数を1日減らす" disabled={days <= 1}
                   onClick={() => setDays((current) => Math.max(1, current - 1))}>−</button>
                 <output className="adjusted-days" aria-live="polite">{days} 日</output>
-                <button type="button" aria-label="交付日数を1日増やす"
-                  onClick={() => setDays((current) => current + 1)}>＋</button>
+                <button type="button" aria-label="交付日数を1日増やす" disabled={days >= Number.MAX_SAFE_INTEGER}
+                  onClick={() => setDays((current) => Math.min(Number.MAX_SAFE_INTEGER, current + 1))}>＋</button>
               </div>
             </section>
             <MeasurementMenu value={settings.monthlyChecks} onChange={(monthlyChecks) => saveSettings({ monthlyChecks })} />
@@ -489,7 +493,7 @@ export default function HomePage() {
 
       <div className={status ? 'status-toast' : 'sr-only'} role="status">{status}</div>
       <SettingsDialog key={dialogVersion} dialogRef={settingsDialog} settings={settings}
-        onSave={(changes) => saveSettings(changes, '物品設定を保存しました。')} />
+        onSave={(changes) => saveSettings(changes, '設定を保存しました。')} />
     </div>
   );
 }
