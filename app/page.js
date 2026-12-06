@@ -70,7 +70,7 @@ function DoseField({ field, label, unit, value, onChange, onNext, inputRefs, hid
   return (
     <div className="dose-field">
       <label htmlFor={field} className={hideLabel ? 'sr-only' : 'field-label'}>{label}</label>
-      <div className={`number-field${weekly ? ' weekly-number-field' : ''}`}>
+      <div className="number-field dose-number-field">
         <input
           id={field}
           ref={(element) => { inputRefs.current[field] = element; }}
@@ -428,7 +428,6 @@ export default function HomePage() {
             <div className="dose-section" role="group" aria-labelledby="bolus-label">
               <div className="dose-caption">
                 <h3 id="bolus-label">ボーラス</h3>
-                <span>単位／回</span>
               </div>
               <div className="meal-grid">
                 {MEALS.map(([field, label]) => doseField(field, label, '単位', false))}
