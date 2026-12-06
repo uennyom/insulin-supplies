@@ -250,7 +250,8 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 7px;
 }
-.period-choices button, .check-presets button {
+.ozempic-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+:is(.period-choices, .check-presets, .ozempic-choices) button {
   width: 100%;
   min-height: 44px;
   padding: 5px 4px;
@@ -262,12 +263,12 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
   font-size: .89rem;
   font-weight: 720;
 }
-.period-choices button[aria-pressed="true"], .check-presets button[aria-pressed="true"] {
+:is(.period-choices, .check-presets, .ozempic-choices) button[aria-pressed="true"] {
   color: #fff;
   background: var(--forest);
   border-color: var(--forest);
 }
-.period-choices button:hover:not([aria-pressed="true"]), .check-presets button:hover:not([aria-pressed="true"]) {
+:is(.period-choices, .check-presets, .ozempic-choices) button:hover:not([aria-pressed="true"]) {
   background: var(--mint);
 }
 .period-adjust {
@@ -340,8 +341,8 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
   gap: 4px 10px;
   align-items: baseline;
   flex-wrap: wrap;
-  margin-top: 15px;
 }
+.tile-grid + .supplies-heading { margin-top: 15px; }
 .supplies-heading p { color: var(--muted); font-size: .75rem; }
 .supplies-heading strong { color: var(--ink); }
 .supplies-grid .result-tile { background: var(--input); border-color: var(--line); }
@@ -407,7 +408,7 @@ tbody tr:last-child > * { border: 0; }
 .dialog-body { padding: 15px 20px 16px; }
 .dialog-body .number-field input { min-height: 46px; font-size: 1.22rem; }
 .check-presets { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 7px; }
-.check-presets button { padding-inline: 2px; }
+.check-presets button, .ozempic-choices button { padding-inline: 2px; }
 .pack-fields { display: grid; gap: 10px; }
 .pack-fields .setting-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(105px, .8fr); align-items: center; gap: 3px 8px; }
 .pack-fields .field-error { grid-column: 1 / -1; }

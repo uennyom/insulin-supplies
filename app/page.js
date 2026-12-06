@@ -5,6 +5,7 @@ import {
   DEFAULT_SETTINGS,
   DOSE_FIELDS,
   EMPTY_DOSES,
+  OZEMPIC_DOSES,
   WEEK_DAYS,
   WEEK_OPTIONS,
   calculatePeriods,
@@ -40,6 +41,7 @@ const WEEKLY_RESULT_COLUMNS = [
   ['bolusPens', 'ボーラス', '本'],
   ['basalPens', '基礎', '本'],
   ['weeklyPens', 'アウィクリ', '本'],
+  ['ozempicPens', 'オゼンピック', '本'],
   ['needleBoxes', '注射針', '箱'],
   ['sensorBoxes', 'センサー', '箱'],
   ['lancetBoxes', '穿刺針', '箱'],
@@ -229,6 +231,27 @@ function ResultTile({ label, value, unit, detail }) {
   );
 }
 
+function MedicationResults({ row, xr }) {
+  const products = [
+    ['ボーラス', row.bolusPens, `${formatUnits(row.bolusUnits, row.scale)} 単位`],
+    [xr ? '基礎（XR）' : '基礎（通常）', row.basalPens, `${formatUnits(row.basalUnits, row.scale)} 単位`],
+    ['アウィクリ700', row.weeklyPens, `${formatUnits(row.weeklyUnits, row.scale)} 単位`],
+    ['オゼンピック', row.ozempicPens, `${formatCount(row.ozempicShots)} 回分`],
+  ].filter(([, pens]) => pens > 0n);
+
+  if (!products.length) return null;
+  return (
+    <>
+      <h3>注射製剤</h3>
+      <dl className="tile-grid">
+        {products.map(([label, pens, detail]) => (
+          <ResultTile key={label} label={label} value={pens} unit="本" detail={detail} />
+        ))}
+      </dl>
+    </>
+  );
+}
+
 function WeeklyResultsTable({ rows, days }) {
   const columns = WEEKLY_RESULT_COLUMNS.filter(([field]) => rows.some((row) => row[field] > 0n));
 
@@ -271,15 +294,7 @@ function Results({ row, rows, days, settings, xr }) {
       </div>
       {row ? (
         <div className="results-body">
-          <h3>インスリン</h3>
-          <dl className="tile-grid">
-            <ResultTile label="ボーラス" value={row.bolusPens} unit="本"
-              detail={`${formatUnits(row.bolusUnits, row.scale)} 単位`} />
-            <ResultTile label={xr ? '基礎（XR）' : '基礎（通常）'} value={row.basalPens} unit="本"
-              detail={`${formatUnits(row.basalUnits, row.scale)} 単位`} />
-            <ResultTile label="アウィクリ700" value={row.weeklyPens} unit="本"
-              detail={`${formatUnits(row.weeklyUnits, row.scale)} 単位`} />
-          </dl>
+          <MedicationResults row={row} xr={xr} />
 
           <div className="supplies-heading">
             <h3>注射・測定物品</h3>
@@ -433,6 +448,19 @@ export default function HomePage() {
                 <span>十の位以上を入力</span>
               </div>
               {doseField('weekly', 'アウィクリ700の十の位以上（一の位は0単位で固定）', '単位／週', true)}
+            </div>
+            <div className="dose-section" role="group" aria-labelledby="glp1-label">
+              <div className="dose-caption">
+                <h3 id="glp1-label">GLP-1</h3>
+                <span>週1回</span>
+              </div>
+              <p id="ozempic-label" className="field-label">オゼンピック皮下注2mg</p>
+              <div className="ozempic-choices" role="group" aria-labelledby="ozempic-label">
+                {OZEMPIC_DOSES.map(({ label }) => (
+                  <button key={label} type="button" aria-pressed={doses.ozempic === label}
+                    onClick={() => updateDose('ozempic', label)}>{label} mg</button>
+                ))}
+              </div>
             </div>
           </section>
 
