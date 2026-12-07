@@ -243,11 +243,11 @@ function InjectionResults({ row, xr }) {
     <>
       <h3>注射製剤・注射針</h3>
       <dl className="tile-grid">
-        <ResultTile label="注射針" value={row.needlesToDispense} unit="本" supply
-          detail={`${formatCount(row.needles)} 本必要`} />
         {products.map(([label, pens, detail]) => (
           <ResultTile key={label} label={label} value={pens} unit="本" detail={detail} />
         ))}
+        <ResultTile label="注射針" value={row.needlesToDispense} unit="本" supply
+          detail={`${formatCount(row.needles)} 本必要`} />
       </dl>
     </>
   );
