@@ -245,10 +245,10 @@ function ResultTile({ id, label, value, unit, detail, stock, onAdjust, packageSi
       <dd className="stock-adjustment">
         <span className="stock-count">残数 {formatCount(remaining)}{stockUnit}</span>
         <div className="stock-buttons" role="group" aria-label={`${label}の残数調整`}>
-          <button type="button" aria-label={`${label}の交付数を${stockUnit}単位で減らす`}
-            disabled={dispense === 0n} onClick={() => onAdjust(id, packages, 1n)}>−</button>
-          <button type="button" aria-label={`${label}の交付数を${stockUnit}単位で増やす`}
-            disabled={remaining === 0n} onClick={() => onAdjust(id, packages, -1n)}>＋</button>
+          <button type="button" aria-label={`${label}の残数を1${stockUnit}減らす`}
+            disabled={remaining === 0n} onClick={() => onAdjust(id, packages, -1n)}>−</button>
+          <button type="button" aria-label={`${label}の残数を1${stockUnit}増やす`}
+            disabled={dispense === 0n} onClick={() => onAdjust(id, packages, 1n)}>＋</button>
         </div>
       </dd>
     </div>
