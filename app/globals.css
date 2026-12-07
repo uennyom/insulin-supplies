@@ -323,6 +323,8 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
 .results-body h3 { margin-bottom: 7px; }
 .tile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .result-tile {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   padding: 10px 10px 9px;
   border: 1px solid #e1ebe0;
@@ -334,6 +336,29 @@ h3 { font-size: .94rem; line-height: 1.4; font-weight: 750; }
 .result-tile dd strong { color: var(--forest-deep); font-size: 1.8rem; line-height: 1.25; font-weight: 780; }
 .result-tile dd span { font-size: .74rem; font-weight: 725; }
 .result-tile .result-detail { color: var(--muted); font-size: .7rem; line-height: 1.6; }
+.result-tile .stock-adjustment {
+  display: grid;
+  gap: 3px;
+  margin-top: auto;
+  padding-top: 6px;
+  text-align: center;
+}
+.result-tile .stock-count { color: var(--muted); font-size: .68rem; }
+.stock-buttons { display: flex; justify-content: space-between; gap: 4px; }
+.stock-buttons button {
+  width: min(44px, calc(50% - 2px));
+  height: 40px;
+  padding: 0;
+  border: 1px solid #cbded0;
+  border-radius: 50%;
+  color: var(--forest-deep);
+  background: var(--paper);
+  font-size: 1.12rem;
+  font-weight: 750;
+  line-height: 1;
+}
+.stock-buttons button:disabled { opacity: .47; }
+.stock-buttons button:hover:not(:disabled) { background: var(--mint); }
 .supplies-heading {
   display: flex;
   justify-content: space-between;
@@ -407,6 +432,7 @@ tbody tr:last-child > * { border: 0; }
 .dialog-body .number-field input { min-height: 46px; padding-inline-end: 52px; font-size: 1.22rem; }
 .check-presets { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 7px; }
 .check-presets button, .ozempic-choices button { padding-inline: 2px; }
+.check-presets .cgm-choice { font-size: clamp(.65rem, 3vw, .89rem); }
 .settings-fields { display: grid; gap: 10px; }
 .settings-fields .setting-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(105px, .8fr); align-items: center; gap: 3px 8px; }
 .settings-fields .field-error { grid-column: 1 / -1; }

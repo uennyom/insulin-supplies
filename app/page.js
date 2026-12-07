@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
+  CGM_OPTIONS,
   DEFAULT_SETTINGS,
   DOSE_FIELDS,
   EMPTY_DOSES,
+  NEEDLES_PER_BAG,
   OZEMPIC_DOSES,
   WEEK_DAYS,
   WEEK_OPTIONS,
+  appliedStock,
   calculatePeriods,
   formatCount,
   formatUnits,
@@ -181,13 +184,17 @@ function SettingsDialog({ dialogRef, settings, onSave }) {
   );
 }
 
-function MeasurementMenu({ value, onChange }) {
+function MeasurementMenu({ value, cgm, onChange }) {
   const [draft, setDraft] = useState(null);
   const error = draft !== null && getSettingError('monthlyChecks', draft);
 
-  function choose(count) {
+  function choose(changes) {
     setDraft(null);
-    onChange(count);
+    onChange(changes);
+  }
+
+  function chooseCount(count) {
+    choose({ monthlyChecks: count, cgm: '' });
   }
 
   return (
@@ -198,11 +205,11 @@ function MeasurementMenu({ value, onChange }) {
           <input type="text" inputMode="numeric" autoComplete="off" maxLength={24}
             aria-label="血糖測定回数（回／月）" aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'measurement-error' : undefined}
-            value={draft ?? value}
+            value={draft ?? (cgm ? '' : value)}
             onChange={(event) => setDraft(event.target.value)}
             onBlur={(event) => {
               if (event.relatedTarget?.closest?.('.check-presets')) return;
-              if (draft !== null && !error) choose(BigInt(normalizeNumber(draft)).toString());
+              if (draft !== null && !error) chooseCount(BigInt(normalizeNumber(draft)).toString());
             }}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.nativeEvent.isComposing && !error) event.currentTarget.blur();
@@ -210,55 +217,77 @@ function MeasurementMenu({ value, onChange }) {
           <span aria-hidden="true">回／月</span>
         </div>
       </div>
-      {error && <p id="measurement-error" className="field-error">{error} 集計には {value} 回／月を使用中です。</p>}
-      <div className="check-presets" role="group" aria-label="月あたりの測定回数の候補">
+      {error && <p id="measurement-error" className="field-error">{error}</p>}
+      <div className="check-presets" role="group" aria-label="測定回数・CGMの選択">
         {CHECK_PRESETS.map((count) => (
-          <button key={count} type="button" aria-pressed={value === count}
-            onClick={() => choose(count)}>{count}</button>
+          <button key={count} type="button" aria-pressed={!cgm && value === count}
+            onClick={() => chooseCount(count)}>{count}</button>
+        ))}
+        {CGM_OPTIONS.map(({ id, label }) => (
+          <button key={id} type="button" className="cgm-choice" aria-pressed={cgm?.id === id}
+            onClick={() => choose({ cgm: id })}>{label}</button>
         ))}
       </div>
     </section>
   );
 }
 
-function ResultTile({ label, value, unit, detail, supply = false }) {
+function ResultTile({ id, label, value, unit, detail, stock, onAdjust, packageSize = 1n, stockUnit = unit, supply = false }) {
+  const packages = value / packageSize;
+  const remaining = stock[id] ?? 0n;
+  const dispense = (packages - appliedStock(remaining, packages)) * packageSize;
+
   return (
     <div className={supply ? 'result-tile supply-tile' : 'result-tile'}>
       <dt>{label}</dt>
-      <dd><strong>{formatCount(value)}</strong><span>{unit}</span></dd>
+      <dd aria-live="polite"><strong>{formatCount(dispense)}</strong><span>{unit}</span></dd>
       <dd className="result-detail">{detail}</dd>
+      <dd className="stock-adjustment">
+        <span className="stock-count">残数 {formatCount(remaining)}{stockUnit}</span>
+        <div className="stock-buttons" role="group" aria-label={`${label}の残数調整`}>
+          <button type="button" aria-label={`${label}の交付数を${stockUnit}単位で減らす`}
+            disabled={dispense === 0n} onClick={() => onAdjust(id, packages, 1n)}>−</button>
+          <button type="button" aria-label={`${label}の交付数を${stockUnit}単位で増やす`}
+            disabled={remaining === 0n} onClick={() => onAdjust(id, packages, -1n)}>＋</button>
+        </div>
+      </dd>
     </div>
   );
 }
 
-function InjectionResults({ row, xr }) {
+function InjectionResults({ row, xr, stock, onAdjust }) {
   const products = [
-    ['ボーラス', row.bolusPens, `${formatUnits(row.bolusUnits, row.scale)} 単位`],
-    [xr ? '基礎（XR）' : '基礎（通常）', row.basalPens, `${formatUnits(row.basalUnits, row.scale)} 単位`],
-    ['アウィクリ700', row.weeklyPens, `${formatUnits(row.weeklyUnits, row.scale)} 単位`],
-    ['オゼンピック', row.ozempicPens, `${formatUnits(row.ozempicTotalHundredths, 2)} mg`],
-  ].filter(([, pens]) => pens > 0n);
+    ['bolus', 'ボーラス', row.bolusPens, `${formatUnits(row.bolusUnits, row.scale)} 単位`],
+    [xr ? 'basal-xr' : 'basal', xr ? '基礎（XR）' : '基礎（通常）', row.basalPens, `${formatUnits(row.basalUnits, row.scale)} 単位`],
+    ['weekly', 'アウィクリ700', row.weeklyPens, `${formatUnits(row.weeklyUnits, row.scale)} 単位`],
+    ['ozempic', 'オゼンピック', row.ozempicPens, `${formatUnits(row.ozempicTotalHundredths, 2)} mg`],
+  ].filter(([, , pens]) => pens > 0n);
 
   return (
     <>
       <h3>注射製剤・注射針</h3>
       <dl className="tile-grid">
-        {products.map(([label, pens, detail]) => (
-          <ResultTile key={label} label={label} value={pens} unit="本" detail={detail} />
+        {products.map(([id, label, pens, detail]) => (
+          <ResultTile key={id} id={id} label={label} value={pens} unit="本" detail={detail}
+            stock={stock} onAdjust={onAdjust} />
         ))}
-        <ResultTile label="注射針" value={row.needlesToDispense} unit="本" supply
+        <ResultTile id="needles" label="注射針" value={row.needlesToDispense} unit="本" supply
+          packageSize={NEEDLES_PER_BAG} stockUnit="袋" stock={stock} onAdjust={onAdjust}
           detail={`${formatCount(row.needles)} 本必要`} />
       </dl>
     </>
   );
 }
 
-function WeeklyResultsTable({ rows, days }) {
-  const columns = WEEKLY_RESULT_COLUMNS.filter(([field]) => rows.some((row) => row[field] > 0n));
+function WeeklyResultsTable({ rows, days, cgm }) {
+  const columns = [
+    ...WEEKLY_RESULT_COLUMNS,
+    ...(cgm ? [['cgmSensors', cgm.label, '個']] : []),
+  ].filter(([field]) => rows.some((row) => row[field] > 0n));
 
   return (
     <div className="comparison">
-      <h3 id="weekly-results-title">1〜13週の交付数</h3>
+      <h3 id="weekly-results-title">1〜13週の交付数（残数調整前）</h3>
       {columns.length ? (
         <div className="table-scroll" role="region" aria-labelledby="weekly-results-title" tabIndex={0}>
           <table>
@@ -285,7 +314,7 @@ function WeeklyResultsTable({ rows, days }) {
   );
 }
 
-function Results({ row, rows, days, settings, xr }) {
+function Results({ row, rows, days, settings, xr, cgm, stock, onAdjust }) {
   const weeks = WEEK_DAYS.includes(days) ? days / 7 : null;
   return (
     <section className="card results-card" aria-labelledby="results">
@@ -295,25 +324,30 @@ function Results({ row, rows, days, settings, xr }) {
       </div>
       {row ? (
         <div className="results-body">
-          <InjectionResults row={row} xr={xr} />
+          <InjectionResults row={row} xr={xr} stock={stock} onAdjust={onAdjust} />
 
           <div className="supplies-heading">
             <h3>注射・測定物品</h3>
-            <p>血糖測定 <strong>{formatCount(row.checks)}</strong> 回</p>
+            {cgm ? <p>CGM <strong>{cgm.label}</strong></p>
+              : <p>血糖測定 <strong>{formatCount(row.checks)}</strong> 回</p>}
           </div>
           <dl className="tile-grid supplies-grid">
             {row.checks > 0n && (
               <>
-                <ResultTile label="センサー" value={row.sensorBoxes} unit="箱"
+                <ResultTile id="sensor" label="センサー" value={row.sensorBoxes} unit="箱" stock={stock} onAdjust={onAdjust}
                   detail={`${formatCount(BigInt(settings.sensorPack))} 枚／箱`} />
-                <ResultTile label="穿刺針" value={row.lancetBoxes} unit="箱"
+                <ResultTile id="lancet" label="穿刺針" value={row.lancetBoxes} unit="箱" stock={stock} onAdjust={onAdjust}
                   detail={`${formatCount(BigInt(settings.lancetPack))} 個／箱`} />
               </>
             )}
-            <ResultTile label="消毒綿" value={row.swabBoxes} unit="箱"
+            {cgm && (
+              <ResultTile id={cgm.id} label={`${cgm.label}センサー`} value={row.cgmSensors} unit="個"
+                stock={stock} onAdjust={onAdjust} detail={`${cgm.days}日／個 · ${formatCount(row.cgmSensors)}個必要`} />
+            )}
+            <ResultTile id="swabs" label="消毒綿" value={row.swabBoxes} unit="箱" stock={stock} onAdjust={onAdjust}
               detail={`${formatCount(row.swabs)} 枚必要`} />
           </dl>
-          <WeeklyResultsTable rows={rows} days={days} />
+          <WeeklyResultsTable rows={rows} days={days} cgm={cgm} />
         </div>
       ) : <p className="result-error" role="status">赤く表示された入力欄を確認してください。</p>}
     </section>
@@ -322,6 +356,7 @@ function Results({ row, rows, days, settings, xr }) {
 
 export default function HomePage() {
   const [doses, setDoses] = useState(EMPTY_DOSES);
+  const [stock, setStock] = useState({});
   const [xr, setXr] = useState(false);
   const [days, setDays] = useState(Number(DEFAULT_SETTINGS.defaultDays));
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
@@ -337,6 +372,7 @@ export default function HomePage() {
       if (!saved) return;
       const next = Object.fromEntries(Object.entries(DEFAULT_SETTINGS).map(([field, fallback]) => {
         const value = saved[field];
+        if (field === 'cgm') return [field, CGM_OPTIONS.find(({ id }) => id === value)?.id ?? fallback];
         const valid = typeof value === 'string' && !getSettingError(field, value);
         return [field, valid ? BigInt(normalizeNumber(value)).toString() : fallback];
       }));
@@ -375,9 +411,18 @@ export default function HomePage() {
 
   function clearDoses() {
     setDoses(EMPTY_DOSES);
+    setStock({});
     setXr(false);
-    setStatus('処方単位をクリアしました。');
+    setStatus('処方単位と残数をクリアしました。');
     window.scrollTo(0, 0);
+  }
+
+  function adjustStock(id, packages, step) {
+    setStock((current) => {
+      const next = (current[id] ?? 0n) + step;
+      if (next < 0n || (step > 0n && next > packages)) return current;
+      return { ...current, [id]: next };
+    });
   }
 
   function saveSettings(changes, message = '') {
@@ -392,6 +437,7 @@ export default function HomePage() {
     }
   }
 
+  const cgm = CGM_OPTIONS.find(({ id }) => id === settings.cgm);
   const weeklyUnits = parseWeeklyDosePrefix(doses.weekly);
   const [row, ...rows] = (weeklyUnits === null
     ? null
@@ -487,8 +533,9 @@ export default function HomePage() {
                   onClick={() => setDays((current) => Math.min(Number.MAX_SAFE_INTEGER, current + 1))}>＋</button>
               </div>
             </section>
-            <MeasurementMenu value={settings.monthlyChecks} onChange={(monthlyChecks) => saveSettings({ monthlyChecks })} />
-            <Results row={row} rows={rows} days={days} settings={settings} xr={xr} />
+            <MeasurementMenu value={settings.monthlyChecks} cgm={cgm} onChange={saveSettings} />
+            <Results row={row} rows={rows} days={days} settings={settings} xr={xr} cgm={cgm}
+              stock={stock} onAdjust={adjustStock} />
           </div>
         </div>
       </main>
